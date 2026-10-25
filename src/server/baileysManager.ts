@@ -59,39 +59,38 @@ export function restoreFromEnvIfAvailable(): boolean {
       fs.mkdirSync(AUTH_DIR, { recursive: true });
     }
     const decoded = Buffer.from(credsBase64.trim(), 'base64').toString('utf8');
-    const files: Record<string, string> = JSON.parse(decoded);
-    for (const [filename, content] of Object.entries(files)) {
-      const safeName = path.basename(filename);
-      fs.writeFileSync(path.join(AUTH_DIR, safeName), Buffer.from(content, 'base64'));
+    if (decoded.includes('registrationId') || decoded.includes('noiseKey')) {
+      fs.writeFileSync(path.join(AUTH_DIR, 'creds.json'), decoded, 'utf8');
+      console.log('✅ [PNova AI🚀] Archivo creds.json de WhatsApp restaurado desde variable de entorno');
+      return true;
     }
-    console.log('✅ [PNova AI🚀] Credenciales de WhatsApp restauradas automáticamente desde variable de entorno WHATSAPP_CREDS_BASE64');
-    return true;
+    try {
+      const files: Record<string, string> = JSON.parse(decoded);
+      for (const [filename, content] of Object.entries(files)) {
+        const safeName = path.basename(filename);
+        fs.writeFileSync(path.join(AUTH_DIR, safeName), Buffer.from(content, 'base64'));
+      }
+      return true;
+    } catch {
+      fs.writeFileSync(path.join(AUTH_DIR, 'creds.json'), decoded, 'utf8');
+      return true;
+    }
   } catch (err) {
     console.error('Error restaurando credenciales desde variable de entorno:', err);
     return false;
   }
 }
 
-// Export auth session directory as base64 JSON payload
+// Export auth session (only essential creds.json - under 3KB)
 export function exportAuthSession(): { success: boolean; data?: string; fileCount?: number; error?: string } {
   try {
-    if (!fs.existsSync(AUTH_DIR)) {
-      return { success: false, error: 'No hay ninguna sesión activa en disco para exportar.' };
+    const credsFile = path.join(AUTH_DIR, 'creds.json');
+    if (!fs.existsSync(credsFile)) {
+      return { success: false, error: 'Aún no se ha generado creds.json. Escanea el código QR primero.' };
     }
-    const files = fs.readdirSync(AUTH_DIR);
-    if (files.length === 0) {
-      return { success: false, error: 'El directorio de autenticación está vacío.' };
-    }
-    const filesMap: Record<string, string> = {};
-    for (const file of files) {
-      const fullPath = path.join(AUTH_DIR, file);
-      if (fs.statSync(fullPath).isFile()) {
-        filesMap[file] = fs.readFileSync(fullPath).toString('base64');
-      }
-    }
-    const jsonStr = JSON.stringify(filesMap);
-    const base64Data = Buffer.from(jsonStr, 'utf8').toString('base64');
-    return { success: true, data: base64Data, fileCount: Object.keys(filesMap).length };
+    const credsRaw = fs.readFileSync(credsFile, 'utf8');
+    const base64Data = Buffer.from(credsRaw, 'utf8').toString('base64');
+    return { success: true, data: base64Data, fileCount: 1 };
   } catch (err: any) {
     return { success: false, error: err.message };
   }
@@ -104,14 +103,23 @@ export function importAuthSession(base64Payload: string): { success: boolean; fi
       fs.mkdirSync(AUTH_DIR, { recursive: true });
     }
     const decoded = Buffer.from(base64Payload.trim(), 'base64').toString('utf8');
-    const files: Record<string, string> = JSON.parse(decoded);
-    let count = 0;
-    for (const [filename, b64Content] of Object.entries(files)) {
-      const safeName = path.basename(filename);
-      fs.writeFileSync(path.join(AUTH_DIR, safeName), Buffer.from(b64Content, 'base64'));
-      count++;
+    if (decoded.includes('registrationId') || decoded.includes('noiseKey')) {
+      fs.writeFileSync(path.join(AUTH_DIR, 'creds.json'), decoded, 'utf8');
+      return { success: true, fileCount: 1 };
     }
-    return { success: true, fileCount: count };
+    try {
+      const files: Record<string, string> = JSON.parse(decoded);
+      let count = 0;
+      for (const [filename, b64Content] of Object.entries(files)) {
+        const safeName = path.basename(filename);
+        fs.writeFileSync(path.join(AUTH_DIR, safeName), Buffer.from(b64Content, 'base64'));
+        count++;
+      }
+      return { success: true, fileCount: count };
+    } catch {
+      fs.writeFileSync(path.join(AUTH_DIR, 'creds.json'), decoded, 'utf8');
+      return { success: true, fileCount: 1 };
+    }
   } catch (err: any) {
     return { success: false, error: err.message };
   }
