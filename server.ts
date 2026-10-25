@@ -475,12 +475,11 @@ app.post('/api/whatsapp/send-otp', async (req, res) => {
   // If live Baileys socket is active, send via real WhatsApp network!
   if (bState.status === 'connected') {
     try {
-      const { messageId, jitterMs, typingMs, hasBanner } = await sendBaileysMessage(phone, message, {
+      const { messageId, jitterMs, typingMs } = await sendBaileysMessage(phone, message, {
         minDelaySeconds: session.antiBan.minDelaySeconds,
         maxDelaySeconds: session.antiBan.maxDelaySeconds,
         simulateTyping: session.antiBan.simulateTyping,
         typingDurationSeconds: session.antiBan.typingDurationSeconds,
-        includeBanner: true,
       });
 
       session.antiBan.dailySentCount += 1;
@@ -618,7 +617,6 @@ app.post('/api/webhook/supabase-otp', async (req, res) => {
           maxDelaySeconds: session.antiBan.maxDelaySeconds,
           simulateTyping: session.antiBan.simulateTyping,
           typingDurationSeconds: session.antiBan.typingDurationSeconds,
-          includeBanner: true,
         });
         deliveryMessageId = dispatchResult.messageId;
         effectiveJitterMs = dispatchResult.jitterMs;

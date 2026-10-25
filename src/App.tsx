@@ -555,28 +555,6 @@ export default function App() {
                 </span>
               </div>
 
-              {/* Official Banner Badge Active */}
-              <div className="p-3 rounded-2xl bg-gradient-to-r from-blue-950/40 via-indigo-950/40 to-purple-950/40 border border-blue-500/30 flex items-center justify-between gap-3 shadow-inner">
-                <div className="flex items-center gap-3">
-                  <div className="w-16 h-8 rounded-lg overflow-hidden border border-blue-400/40 shrink-0 bg-slate-950 shadow-sm">
-                    <img src="/banner.png" alt="Banner P | AUTH" className="w-full h-full object-cover" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-100">
-                      <span>Banner Oficial P | AUTH Activo</span>
-                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-blue-500/20 text-blue-300 font-semibold border border-blue-500/30">Adjunto</span>
-                    </div>
-                    <p className="text-[11px] text-slate-400">
-                      Los mensajes y OTPs (manuales y de Supabase) se despachan con esta imagen de marca.
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right shrink-0 hidden sm:block">
-                  <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-1 rounded-lg">
-                    Foto + Caption ✓
-                  </span>
-                </div>
-              </div>
 
               {/* Web Name Configurator ([Pon Aquí El Nombre De Tu Web] -> PNova AI🚀) */}
               <div className="space-y-1.5">
