@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, QrCode, Smartphone, CheckCircle2, ShieldCheck, RefreshCw, AlertTriangle, Unlink, KeyRound, Wifi, BatteryCharging, Copy } from 'lucide-react';
+import { X, QrCode, Smartphone, CheckCircle2, ShieldCheck, RefreshCw, AlertTriangle, Unlink, KeyRound, Wifi, BatteryCharging, Copy, Check, Key } from 'lucide-react';
 import { WhatsAppSession } from '../types';
 
 interface WhatsAppQrModalProps {
@@ -31,6 +31,31 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
   const [isRequestingPairingCode, setIsRequestingPairingCode] = useState<boolean>(false);
   const [livePairingCode, setLivePairingCode] = useState<string>('');
   const [copiedCode, setCopiedCode] = useState<boolean>(false);
+  const [copiedCreds, setCopiedCreds] = useState<boolean>(false);
+  const [isExportingCreds, setIsExportingCreds] = useState<boolean>(false);
+  const [exportedBase64, setExportedBase64] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
+  const handleExportSessionCreds = async () => {
+    setIsExportingCreds(true);
+    setExportError(null);
+    try {
+      const res = await fetch('/api/whatsapp/export-auth');
+      const data = await res.json();
+      if (data.success && data.base64) {
+        setExportedBase64(data.base64);
+        navigator.clipboard.writeText(data.base64);
+        setCopiedCreds(true);
+        setTimeout(() => setCopiedCreds(false), 3000);
+      } else {
+        setExportError(data.error || 'Aún no hay archivos de sesión generados en disco.');
+      }
+    } catch (err: any) {
+      setExportError(err.message || 'Error al exportar sesión.');
+    } finally {
+      setIsExportingCreds(false);
+    }
+  };
 
   const onGenerateQrRef = useRef(onGenerateQr);
   onGenerateQrRef.current = onGenerateQr;
@@ -184,6 +209,45 @@ export const WhatsAppQrModal: React.FC<WhatsAppQrModalProps> = ({
                 <p className="text-slate-400 text-[11px] leading-relaxed">
                   Cualquier código OTP enviado a través de este número activará automáticamente el retraso de 3 a 8 segundos y la simulación de escritura ("Escribiendo..."), protegiendo tu chip de bloqueos por spam.
                 </p>
+              </div>
+
+              {/* Render Free Session Persistence Helper Card */}
+              <div className="p-4 rounded-2xl bg-teal-950/20 border border-teal-500/30 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Key className="w-4 h-4 text-teal-400" />
+                    <span className="font-bold text-slate-100 text-xs">Guardar Sesión Permanente en Render (0€)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleExportSessionCreds}
+                    disabled={isExportingCreds}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs transition-all cursor-pointer shadow-sm"
+                  >
+                    {isExportingCreds ? (
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    ) : copiedCreds ? (
+                      <Check className="w-3.5 h-3.5" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                    <span>{copiedCreds ? '¡Copiado al Portapapeles!' : 'Copiar Clave para Render'}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-300 leading-relaxed">
+                  Para que Render Free nunca te pida volver a escanear el QR si se reinicia, pulsa el botón de arriba y añade la variable en <strong>Render &gt; Environment</strong> con clave <code className="text-teal-300 font-mono font-bold">WHATSAPP_CREDS_BASE64</code>.
+                </p>
+                {exportedBase64 && (
+                  <textarea
+                    readOnly
+                    rows={2}
+                    value={exportedBase64}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 font-mono text-[9px] text-teal-300 select-all outline-none resize-none"
+                  />
+                )}
+                {exportError && (
+                  <p className="text-[11px] text-amber-400">{exportError}</p>
+                )}
               </div>
 
               <div className="pt-2 flex justify-end">

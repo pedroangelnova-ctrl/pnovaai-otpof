@@ -49,14 +49,15 @@ export const FreeHostingGuideModal: React.FC<FreeHostingGuideModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      if (initialTab) {
-        setActiveTab(initialTab);
-      }
-      if (activeTab === 'session-export') {
-        loadExportedSession();
-      }
+      setActiveTab(initialTab);
     }
-  }, [isOpen, initialTab, activeTab]);
+  }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    if (isOpen && activeTab === 'session-export') {
+      loadExportedSession();
+    }
+  }, [isOpen, activeTab]);
 
   if (!isOpen) return null;
 
