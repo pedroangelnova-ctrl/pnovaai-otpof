@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: pnova-ai-whatsapp-bot
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_WEBHOOK_SECRET
+        value: pnova_sec_supabase_2026
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: WHATSAPP_CREDS_BASE64
+        sync: false

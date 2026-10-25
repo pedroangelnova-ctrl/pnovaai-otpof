@@ -1,0 +1,6 @@
+{
+  "name": "AuthGuard - Asistente de Seguridad OTP para WhatsApp",
+  "description": "Asistente oficial de seguridad para redacción, validación y entrega de códigos OTP de 6 dígitos vía WhatsApp con cumplimiento estricto de reglas de seguridad y simulación en tiempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
