@@ -322,8 +322,9 @@ export async function sendBaileysMessage(
     maxDelaySeconds?: number;
     simulateTyping?: boolean;
     typingDurationSeconds?: number;
+    includeBanner?: boolean;
   }
-): Promise<{ messageId: string; jitterMs: number; typingMs: number }> {
+): Promise<{ messageId: string; jitterMs: number; typingMs: number; hasBanner?: boolean }> {
   if (!sock || currentState.status !== 'connected') {
     throw new Error('WhatsApp no está conectado. Escanea el código QR con tu WhatsApp Business primero.');
   }
@@ -354,10 +355,35 @@ export async function sendBaileysMessage(
     }
   }
 
-  // 3. Dispatch real message
-  const result = await sock.sendMessage(jid, { text });
-  const messageId = result?.key?.id || `baileys_${Date.now()}`;
-  console.log(`🚀 [PNova AI🚀] Mensaje entregado a ${phone} con ID ${messageId}`);
+  // 3. Dispatch real message with official P | AUTH banner
+  const bannerCandidates = [
+    path.resolve(process.cwd(), 'public/assets/aistudio/Banner_moderno_de_marca_AUTH_con_logo_P_vibrante_316d9053.png'),
+    path.resolve(process.cwd(), 'public/banner.png'),
+    path.resolve(process.cwd(), 'dist/assets/aistudio/Banner_moderno_de_marca_AUTH_con_logo_P_vibrante_316d9053.png'),
+    path.resolve(process.cwd(), 'dist/banner.png'),
+  ];
+  const validBanner = bannerCandidates.find((p) => fs.existsSync(p));
+  const shouldAttach = (options?.includeBanner ?? true) && !!validBanner;
 
-  return { messageId, jitterMs, typingMs };
+  let result;
+  if (shouldAttach && validBanner) {
+    try {
+      console.log(`🖼️ [PNova AI🚀] Despachando mensaje con Banner Oficial P | AUTH: ${validBanner}`);
+      result = await sock.sendMessage(jid, {
+        image: fs.readFileSync(validBanner),
+        caption: text,
+        mimetype: 'image/png',
+      });
+    } catch (bannerErr: any) {
+      console.warn('Aviso: no se pudo enviar imagen, recurriendo a mensaje de texto:', bannerErr?.message || bannerErr);
+      result = await sock.sendMessage(jid, { text });
+    }
+  } else {
+    result = await sock.sendMessage(jid, { text });
+  }
+
+  const messageId = result?.key?.id || `baileys_${Date.now()}`;
+  console.log(`🚀 [PNova AI🚀] Mensaje entregado a ${phone} con ID ${messageId} (con banner: ${shouldAttach})`);
+
+  return { messageId, jitterMs, typingMs, hasBanner: shouldAttach };
 }

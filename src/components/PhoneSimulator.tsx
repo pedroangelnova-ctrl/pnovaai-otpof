@@ -123,36 +123,51 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
                 <span className="text-emerald-400 text-[10px]">Ahora</span>
               </div>
 
-              <div className="bg-slate-900/90 backdrop-blur-xl border border-emerald-500/30 rounded-2xl p-3.5 shadow-2xl ring-1 ring-emerald-500/20">
-                {/* Header of notification */}
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <div className="w-6 h-6 rounded-lg bg-[#25D366] flex items-center justify-center text-white text-xs font-bold shadow-sm">
-                      W
+              <div className="bg-slate-900/90 backdrop-blur-xl border border-emerald-500/30 rounded-2xl overflow-hidden shadow-2xl ring-1 ring-emerald-500/20">
+                {/* Banner Thumbnail in Rich Push Notification */}
+                <div className="w-full h-14 bg-slate-950 overflow-hidden relative border-b border-slate-800/80">
+                  <img
+                    src="/banner.png"
+                    alt="P | AUTH Banner"
+                    className="w-full h-full object-cover opacity-90"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/90 via-transparent to-transparent"></div>
+                  <span className="absolute bottom-1 right-2 text-[9px] bg-slate-950/80 px-1.5 py-0.5 rounded text-emerald-400 font-mono font-bold border border-emerald-500/30">
+                    P | AUTH 🔒
+                  </span>
+                </div>
+
+                <div className="p-3.5 pt-2.5">
+                  {/* Header of notification */}
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-lg bg-[#25D366] flex items-center justify-center text-white text-[10px] font-bold shadow-sm">
+                        W
+                      </div>
+                      <span className="text-xs font-bold text-slate-100 flex items-center gap-1">
+                        {cleanWeb}
+                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 inline" />
+                      </span>
                     </div>
-                    <span className="text-xs font-bold text-slate-100 flex items-center gap-1">
-                      {cleanWeb}
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 inline" />
-                    </span>
+                    <span className="text-[10px] text-slate-400">WhatsApp • Foto</span>
                   </div>
-                  <span className="text-[10px] text-slate-400">WhatsApp</span>
-                </div>
 
-                {/* Message Body */}
-                <div className="text-xs text-slate-200 leading-snug pl-1 pr-1 font-sans">
-                  {renderFormattedMessage(message)}
-                </div>
+                  {/* Message Body */}
+                  <div className="text-xs text-slate-200 leading-snug pl-0.5 pr-0.5 font-sans">
+                    {renderFormattedMessage(message)}
+                  </div>
 
-                {/* Quick Action Button inside banner */}
-                <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopyCodeOnly}
-                    className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-950/50 hover:bg-emerald-900/40 border border-emerald-800/60 rounded-lg px-2.5 py-1 flex items-center gap-1 transition-colors cursor-pointer"
-                  >
-                    {codeCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                    <span>{codeCopied ? '¡Copiado!' : `Copiar ${code || 'código'}`}</span>
-                  </button>
+                  {/* Quick Action Button inside banner */}
+                  <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyCodeOnly}
+                      className="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-950/50 hover:bg-emerald-900/40 border border-emerald-800/60 rounded-lg px-2.5 py-1 flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      {codeCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                      <span>{codeCopied ? '¡Copiado!' : `Copiar ${code || 'código'}`}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -213,15 +228,30 @@ export const PhoneSimulator: React.FC<PhoneSimulatorProps> = ({
                 🔒 Los mensajes y llamadas están cifrados de extremo a extremo. Nadie fuera de este chat puede leerlos.
               </div>
 
-              {/* Message Bubble (Incoming message from Web Security) */}
-              <div className="self-start max-w-[85%] bg-[#202c33] text-[#e9edef] rounded-2xl rounded-tl-sm p-3 shadow-md border border-[#2a3942]/60 mb-2 relative group">
-                <div className="text-xs leading-relaxed break-words font-sans">
-                  {renderFormattedMessage(message)}
+              {/* Message Bubble (Incoming message from Web Security with Image) */}
+              <div className="self-start max-w-[88%] bg-[#202c33] text-[#e9edef] rounded-2xl rounded-tl-sm overflow-hidden shadow-md border border-[#2a3942]/60 mb-2 relative group">
+                {/* Official P | AUTH Brand Banner */}
+                <div className="w-full bg-slate-900 overflow-hidden border-b border-[#2a3942]/40 relative">
+                  <img
+                    src="/banner.png"
+                    alt="P | AUTH Banner"
+                    className="w-full h-auto object-cover max-h-36 block select-none"
+                  />
+                  <div className="absolute top-2 right-2 bg-slate-950/80 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-bold text-emerald-300 border border-emerald-500/40 shadow-sm flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>P | AUTH Verificado</span>
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-1 mt-1.5 text-[10px] text-[#8696a0]">
-                  <span>{currentTime}</span>
-                  <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb]" />
+                <div className="p-3">
+                  <div className="text-xs leading-relaxed break-words font-sans">
+                    {renderFormattedMessage(message)}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-1 mt-2 text-[10px] text-[#8696a0]">
+                    <span>{currentTime}</span>
+                    <CheckCheck className="w-3.5 h-3.5 text-[#53bdeb]" />
+                  </div>
                 </div>
               </div>
 
