@@ -12,6 +12,7 @@ Cuando vayas a crear tu repositorio en GitHub, estos son los archivos exactos qu
 * `package.json` ➔ Define los paquetes necesarios (Baileys, Express, Vite, Tailwind, etc.) y los scripts de ejecución (`npm run dev`, `npm run build`, `npm run start`).
 * `tsconfig.json` ➔ Configuración de TypeScript.
 * `vite.config.ts` ➔ Empaquetador web de alto rendimiento.
+* `.npmrc` ➔ Configuración automática para resolver dependencias en Render (`legacy-peer-deps=true`).
 * `.gitignore` ➔ Evita subir `node_modules`, archivos temporales o carpetas de sesiones.
 * `.env.example` ➔ Plantilla de variables de entorno (secretos de Supabase y API keys).
 * `render.yaml` ➔ Configuración automática para desplegar en Render con 1 solo clic.

@@ -416,6 +416,10 @@ git push -u origin main`}
                       <span><code className="text-indigo-300 font-mono">render.yaml</code>: Configuración automática de Render Free</span>
                     </li>
                     <li className="flex items-start gap-1.5">
+                      <FileCode className="w-3.5 h-3.5 text-teal-400 shrink-0 mt-0.5" />
+                      <span><code className="text-teal-300 font-mono">.npmrc</code>: Resuelve dependencias automáticamente en Render</span>
+                    </li>
+                    <li className="flex items-start gap-1.5">
                       <FileCode className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
                       <span><code className="text-blue-300 font-mono">Dockerfile</code>: Contenedor para Render / Hugging Face</span>
                     </li>
