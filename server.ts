@@ -599,78 +599,72 @@ app.post('/api/webhook/supabase-otp', async (req, res) => {
       ? `🔑 Hola ${targetName}, tu código de acceso para ${cleanWeb} es *${otpCode}*. Por tu seguridad, no compartas este código con nadie.`
       : `🔑 Tu código de verificación para ${cleanWeb} es *${otpCode}*. Por tu seguridad, nunca compartas este código con nadie.`;
 
-    // Anti-ban & live dispatch
-    const minMs = session.antiBan.minDelaySeconds * 1000;
-    const maxMs = session.antiBan.maxDelaySeconds * 1000;
-    const jitterMs = Math.floor(Math.random() * (maxMs - minMs + 1) + minMs);
-    const typingMs = session.antiBan.simulateTyping ? session.antiBan.typingDurationSeconds * 1000 : 0;
-
-    let deliveryMessageId = `wamid.pnova_${crypto.randomBytes(10).toString('hex')}`;
-    let effectiveJitterMs = jitterMs;
-    let effectiveTypingMs = typingMs;
-
-    const bState = getBaileysState();
-    if (bState.status === 'connected') {
-      try {
-        const dispatchResult = await sendBaileysMessage(targetPhone, message, {
-          minDelaySeconds: session.antiBan.minDelaySeconds,
-          maxDelaySeconds: session.antiBan.maxDelaySeconds,
-          simulateTyping: session.antiBan.simulateTyping,
-          typingDurationSeconds: session.antiBan.typingDurationSeconds,
-        });
-        deliveryMessageId = dispatchResult.messageId;
-        effectiveJitterMs = dispatchResult.jitterMs;
-        effectiveTypingMs = dispatchResult.typingMs;
-      } catch (err: any) {
-        console.warn('⚠️ Error al enviar por Baileys directo en webhook:', err.message);
-      }
-    } else {
-      // Simulate wait if in staging/disconnected mode
-      await new Promise((r) => setTimeout(r, Math.min(jitterMs + typingMs, 3000)));
-    }
-
-    // Increment anti-ban stats
-    session.antiBan.dailySentCount += 1;
-    session.antiBan.hourlySentCount += 1;
-    saveSession();
-
-    // Log the event
-    const logItem: SupabaseWebhookLog = {
-      id: `sb-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-      timestamp: new Date().toISOString(),
-      phone: targetPhone,
-      otp: otpCode,
-      userName: targetName || undefined,
-      status: 'delivered',
-      message,
-      telemetry: {
-        delaySeconds: (effectiveJitterMs / 1000).toFixed(1),
-        typingSeconds: (effectiveTypingMs / 1000).toFixed(1),
-      },
-    };
-
-    webhookLogs.unshift(logItem);
-    saveWebhookLogs();
-
-    console.log(`🚀 [Supabase Hook -> PNova AI🚀] OTP real *${otpCode}* entregado exitosamente a ${targetPhone} vía WhatsApp.`);
-
-    // Return official Supabase Auth SMS Hook success response
-    return res.status(200).json({
+    // CRITICAL: Supabase Auth Hook enforces a strict 5.000000 second timeout limit.
+    // We respond with HTTP 200 INSTANTLY (< 20ms) so Supabase never times out with [hook_timeout · 422].
+    res.status(200).json({
       success: true,
-      status: 'sent',
-      message: 'OTP entregado por WhatsApp Business PNova AI🚀',
-      messageId: deliveryMessageId,
+      status: 'queued',
+      message: 'OTP recibido y en proceso de entrega inmediata vía WhatsApp',
       phone: targetPhone,
-      ruleCompliance: {
-        exactCodePreserved: true,
-        zeroInternalLeak: true,
-        antiBanJitterApplied: `${(effectiveJitterMs / 1000).toFixed(1)}s`,
-      },
+    });
+
+    // Background asynchronous delivery: dispatch immediately without blocking Supabase Hook
+    (async () => {
+      let deliveryMessageId = `wamid.pnova_${crypto.randomBytes(10).toString('hex')}`;
+      let effectiveJitterMs = 500;
+      let effectiveTypingMs = 0;
+
+      const bState = getBaileysState();
+      if (bState.status === 'connected') {
+        try {
+          // For high-priority 2FA OTPs, deliver in 0.5s - 1.5s so the user receives the code instantly on their phone
+          const dispatchResult = await sendBaileysMessage(targetPhone, message, {
+            minDelaySeconds: 0.5,
+            maxDelaySeconds: 1.5,
+            simulateTyping: false,
+          });
+          deliveryMessageId = dispatchResult.messageId;
+          effectiveJitterMs = dispatchResult.jitterMs;
+          effectiveTypingMs = dispatchResult.typingMs;
+        } catch (err: any) {
+          console.warn('⚠️ Error al enviar por Baileys directo en webhook:', err.message);
+        }
+      }
+
+      // Increment anti-ban stats
+      session.antiBan.dailySentCount += 1;
+      session.antiBan.hourlySentCount += 1;
+      session.antiBan.lastSentTimestamp = Date.now();
+      saveSession();
+
+      // Log the event
+      const logItem: SupabaseWebhookLog = {
+        id: `sb-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+        timestamp: new Date().toISOString(),
+        phone: targetPhone,
+        otp: otpCode,
+        userName: targetName || undefined,
+        status: 'delivered',
+        message,
+        telemetry: {
+          delaySeconds: (effectiveJitterMs / 1000).toFixed(1),
+          typingSeconds: (effectiveTypingMs / 1000).toFixed(1),
+        },
+      };
+
+      webhookLogs.unshift(logItem);
+      saveWebhookLogs();
+
+      console.log(`🚀 [Supabase Hook -> PNova AI🚀] OTP real *${otpCode}* entregado exitosamente a ${targetPhone} vía WhatsApp.`);
+    })().catch((bgErr) => {
+      console.error('Error en proceso asíncrono de webhook:', bgErr);
     });
 
   } catch (err: any) {
     console.error('Error procesando webhook de Supabase:', err);
-    return res.status(500).json({ error: 'Error interno despachando OTP de Supabase.' });
+    if (!res.headersSent) {
+      return res.status(500).json({ error: 'Error interno despachando OTP de Supabase.' });
+    }
   }
 });
 

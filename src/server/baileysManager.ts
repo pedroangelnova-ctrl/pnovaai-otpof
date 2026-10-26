@@ -332,11 +332,13 @@ export async function sendBaileysMessage(
   const jid = `${cleanDigits}@s.whatsapp.net`;
 
   // 1. Humanized jitter delay
-  const minSec = options?.minDelaySeconds || 3;
-  const maxSec = options?.maxDelaySeconds || 8;
-  const jitterMs = Math.floor(Math.random() * (maxSec - minSec + 1) + minSec) * 1000;
-  console.log(`⏳ [PNova AI Anti-Ban] Esperando ${jitterMs / 1000}s para humanizar...`);
-  await delay(jitterMs);
+  const minSec = options?.minDelaySeconds ?? 3;
+  const maxSec = options?.maxDelaySeconds ?? 8;
+  const jitterMs = Math.floor((Math.random() * Math.max(0, maxSec - minSec) + minSec) * 1000);
+  if (jitterMs > 0) {
+    console.log(`⏳ [PNova AI Anti-Ban] Esperando ${jitterMs / 1000}s para humanizar...`);
+    await delay(jitterMs);
+  }
 
   // 2. Typing presence ("Escribiendo...")
   const typingMs = (options?.simulateTyping ?? true)
