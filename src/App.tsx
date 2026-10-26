@@ -17,6 +17,7 @@ import { RulesModal } from './components/RulesModal';
 import { AuditHistoryModal } from './components/AuditHistoryModal';
 import { DevSnippetModal } from './components/DevSnippetModal';
 import { FreeHostingGuideModal } from './components/FreeHostingGuideModal';
+import { ResendEmailHub } from './components/ResendEmailHub';
 import { COUNTRIES } from './utils/countries';
 import { MESSAGE_TEMPLATES } from './utils/templates';
 import { auditMessageSecurity, generateCryptoOTP, maskPhoneNumber } from './utils/securityValidator';
@@ -48,6 +49,7 @@ import {
   Database,
   Server,
   Zap,
+  Mail,
   GitBranch
 } from 'lucide-react';
 
@@ -98,6 +100,7 @@ export default function App() {
   const [isDispatchModalOpen, setIsDispatchModalOpen] = useState<boolean>(false);
 
   // Modals
+  const [activeHubTab, setActiveHubTab] = useState<'whatsapp' | 'resend'>('whatsapp');
   const [isQrModalOpen, setIsQrModalOpen] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
   const [isFreeHostingOpen, setIsFreeHostingOpen] = useState<boolean>(false);
@@ -469,6 +472,8 @@ export default function App() {
         }}
         session={session}
         totalDispatched={dispatchedLogs.length}
+        activeTab={activeHubTab}
+        onTabChange={setActiveHubTab}
       />
 
       {/* Hero Banner: Supabase Hook & 24/7 Persistent Session Info */}
@@ -531,14 +536,58 @@ export default function App() {
       {/* Main Workspace Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         
-        {/* Anti-Ban Camouflage Panel */}
-        <AntiBanPanel
-          settings={antiBanSettings}
-          onUpdateSettings={handleUpdateAntiBanSettings}
-          isSending={dispatchProgress.stage !== 'idle'}
-        />
+        {/* Top Channel Switcher: WhatsApp vs Resend */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 p-2 rounded-2xl shadow-lg backdrop-blur-sm">
+          <div className="flex items-center gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800/80">
+            <button
+              type="button"
+              onClick={() => setActiveHubTab('whatsapp')}
+              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                activeHubTab === 'whatsapp'
+                  ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Smartphone className="w-4 h-4" />
+              <span>📱 WhatsApp Business OTP (Baileys)</span>
+              {session.status === 'connected' && (
+                <span className="w-2 h-2 rounded-full bg-emerald-950 animate-pulse"></span>
+              )}
+            </button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <button
+              type="button"
+              onClick={() => setActiveHubTab('resend')}
+              className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                activeHubTab === 'resend'
+                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/20'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Mail className="w-4 h-4" />
+              <span>✉️ Resend Correos (HTML & Dominios)</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs text-slate-400 px-2 font-mono">
+            <span className="text-slate-500">Módulo activo:</span>
+            <span className="font-semibold text-slate-200">
+              {activeHubTab === 'whatsapp' ? 'WhatsApp Gateway (Baileys 24/7)' : 'Resend API (Dominios & Código HTML)'}
+            </span>
+          </div>
+        </div>
+
+        {/* Channel View Content */}
+        {activeHubTab === 'whatsapp' ? (
+          <>
+            {/* Anti-Ban Camouflage Panel */}
+            <AntiBanPanel
+              settings={antiBanSettings}
+              onUpdateSettings={handleUpdateAntiBanSettings}
+              isSending={dispatchProgress.stage !== 'idle'}
+            />
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           
           {/* Left Column: Data Input & Configuration Form (7 Cols) */}
           <div className="lg:col-span-7 space-y-6">
@@ -785,7 +834,16 @@ export default function App() {
           </div>
 
         </div>
-      </main>
+      </>
+    ) : (
+      /* Resend Email Hub View */
+      <ResendEmailHub
+        webName={webName}
+        currentOtpCode={code}
+        onShowToast={showToast}
+      />
+    )}
+  </main>
 
       {/* Footer Info */}
       <footer className="border-t border-slate-900 bg-slate-950 py-6 px-4 text-center text-xs text-slate-500">

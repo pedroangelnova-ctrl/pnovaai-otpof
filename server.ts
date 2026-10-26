@@ -207,6 +207,15 @@ import {
   importAuthSession,
 } from './src/server/baileysManager.ts';
 
+import {
+  getResendConfig,
+  saveResendConfig,
+  fetchVerifiedDomains,
+  sendResendEmail,
+  getResendLogs,
+  clearResendLogs,
+} from './src/server/resendManager.ts';
+
 // ---------------------------------------------------------------------
 // 2. WHATSAPP SESSION CONTROLLER ENDPOINTS (REAL WHATSAPP VIA BAILEYS)
 // ---------------------------------------------------------------------
@@ -921,6 +930,77 @@ IMPORTANTE: Responde ÚNICAMENTE con el texto del mensaje final de WhatsApp, sin
       audit: validateSecurityRules(fallbackMessage, code)
     });
   }
+});
+
+// ---------------------------------------------------------------------
+// 6. RESEND EMAIL HUB ENDPOINTS (TRANSACTIONAL EMAILS & DOMAINS)
+// ---------------------------------------------------------------------
+
+// Get Resend configuration & status
+app.get('/api/resend/config', (_req, res) => {
+  res.json(getResendConfig());
+});
+
+// Update Resend configuration
+app.post('/api/resend/config', (req, res) => {
+  const { apiKey, defaultSenderName, defaultSenderPrefix, defaultFromDomain } = req.body;
+  saveResendConfig({
+    ...(apiKey !== undefined && { apiKey: apiKey.trim() }),
+    ...(defaultSenderName !== undefined && { defaultSenderName: defaultSenderName.trim() }),
+    ...(defaultSenderPrefix !== undefined && { defaultSenderPrefix: defaultSenderPrefix.trim() }),
+    ...(defaultFromDomain !== undefined && { defaultFromDomain: defaultFromDomain.trim() }),
+  });
+  res.json({
+    success: true,
+    config: getResendConfig(),
+  });
+});
+
+// Fetch verified domains from Resend API
+app.get('/api/resend/domains', async (req, res) => {
+  const customKey = req.query.apiKey as string | undefined;
+  const result = await fetchVerifiedDomains(customKey);
+  res.json(result);
+});
+
+// Send email via Resend
+app.post('/api/resend/send', async (req, res) => {
+  try {
+    const { from, to, subject, html, text, cc, bcc, reply_to } = req.body;
+    const result = await sendResendEmail({
+      from,
+      to,
+      subject,
+      html,
+      text,
+      cc,
+      bcc,
+      reply_to,
+    });
+
+    if (!result.success) {
+      return res.status(400).json(result);
+    }
+
+    res.json(result);
+  } catch (err: any) {
+    console.error('Error enviando correo con Resend:', err);
+    res.status(400).json({
+      success: false,
+      error: err.message || 'Error inesperado al enviar el correo.',
+    });
+  }
+});
+
+// Get sent emails history
+app.get('/api/resend/logs', (_req, res) => {
+  res.json({ logs: getResendLogs() });
+});
+
+// Clear sent emails history
+app.delete('/api/resend/logs', (_req, res) => {
+  clearResendLogs();
+  res.json({ success: true, logs: [] });
 });
 
 // Start server

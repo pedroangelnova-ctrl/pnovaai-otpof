@@ -1,6 +1,6 @@
 {
-  "name": "AuthGuard - Asistente de Seguridad OTP para WhatsApp",
-  "description": "Asistente oficial de seguridad para redacción, validación y entrega de códigos OTP de 6 dígitos vía WhatsApp con cumplimiento estricto de reglas de seguridad y simulación en tiempo real.",
+  "name": "PNova AI - WhatsApp OTP & Resend Email Hub",
+  "description": "Plataforma 24/7 para entrega de códigos OTP vía WhatsApp Business con Baileys, integración con Supabase Webhooks y despacho de correos transaccionales con Resend.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Shield, Lock, History, Code2, BookOpen, ExternalLink, Sparkles, Database, QrCode, CheckCircle2, Wifi, GitBranch } from 'lucide-react';
+import { Shield, Lock, History, Code2, BookOpen, ExternalLink, Sparkles, Database, QrCode, CheckCircle2, Wifi, GitBranch, Mail } from 'lucide-react';
 import { WhatsAppSession } from '../types';
 
 interface HeaderProps {
@@ -14,6 +14,8 @@ interface HeaderProps {
   onOpenGithubGuide?: () => void;
   session: WhatsAppSession;
   totalDispatched: number;
+  activeTab?: 'whatsapp' | 'resend';
+  onTabChange?: (tab: 'whatsapp' | 'resend') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -28,6 +30,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenGithubGuide,
   session,
   totalDispatched,
+  activeTab = 'whatsapp',
+  onTabChange,
 }) => {
   const quickWebPresets = ['PNova AI🚀', 'MiApp.com', 'BancaPro', 'CryptoSegura'];
 
@@ -60,6 +64,38 @@ export const Header: React.FC<HeaderProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Channel Switcher Tabs in Header */}
+        {onTabChange && (
+          <div className="flex items-center gap-1 bg-slate-900/90 border border-slate-800 p-1 rounded-xl shadow-inner">
+            <button
+              type="button"
+              onClick={() => onTabChange('whatsapp')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeTab === 'whatsapp'
+                  ? 'bg-emerald-600 text-slate-950 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+              }`}
+            >
+              <span>📱 WhatsApp Bot</span>
+              {session.status === 'connected' && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange('resend')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                activeTab === 'resend'
+                  ? 'bg-indigo-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>✉️ Correos Resend</span>
+            </button>
+          </div>
+        )}
 
         {/* Global Web Name Config & Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
