@@ -54,14 +54,14 @@ export const OtpInput: React.FC<OtpInputProps> = ({ value, onChange }) => {
     inputsRef.current[5]?.focus();
   };
 
-  const isComplete = value.length === 6 && /^\d{6}$/.test(value);
+  const isComplete = (value.length === 6 || value.length === 4) && /^\d+$/.test(value);
 
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <label className="text-xs font-semibold tracking-wider text-slate-300 uppercase flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          Código de Verificación OTP (6 dígitos)
+          Código de Verificación OTP ({value.length === 4 ? '4' : '6'} dígitos)
         </label>
         <button
           type="button"
@@ -103,12 +103,12 @@ export const OtpInput: React.FC<OtpInputProps> = ({ value, onChange }) => {
           {isComplete ? (
             <span className="text-emerald-400 font-medium flex items-center gap-1">
               <CheckCircle2 className="w-3.5 h-3.5" />
-              6 dígitos exactos confirmados
+              {value.length === 4 ? '4 dígitos exactos confirmados (estilo captura)' : '6 dígitos exactos confirmados'}
             </span>
           ) : (
             <span className="text-amber-400/90 font-medium flex items-center gap-1">
               <AlertCircle className="w-3.5 h-3.5" />
-              Se requieren exactamente 6 dígitos ({value.length}/6)
+              Introduce 4 o 6 dígitos numéricos ({value.length}/6)
             </span>
           )}
         </div>

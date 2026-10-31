@@ -30,7 +30,13 @@ export const WARNING_KEYWORDS = [
   'confidencial',
   'privado',
   'no reveles',
-  'uso personal'
+  'uso personal',
+  'do not share',
+  'never share',
+  'security',
+  'verification code',
+  'not share',
+  'dont share'
 ];
 
 export function auditMessageSecurity(message: string, expectedCode: string, userName?: string): SecurityAuditResult {
@@ -38,24 +44,24 @@ export function auditMessageSecurity(message: string, expectedCode: string, user
   const lowerMsg = cleanMsg.toLowerCase();
   const charCount = cleanMsg.length;
 
-  // Rule 1: Code must be 6 digits and present in *XXXXXX* format
+  // Rule 1: Code must be present in *XXXXXX* format or clear bold format
   const exactBoldTarget = `*${expectedCode}*`;
   const hasExactBold = cleanMsg.includes(exactBoldTarget);
   const hasExactCodeWithoutBold = cleanMsg.includes(expectedCode);
   
   // Check if code was mutated (e.g. truncated, changed digits)
   const numericSequences = cleanMsg.match(/\b\d{4,8}\b/g) || [];
-  const foundOtherWrong6Digit = numericSequences.some(seq => seq.length === 6 && seq !== expectedCode);
+  const foundOtherWrongCode = numericSequences.some(seq => seq.length === expectedCode.length && seq !== expectedCode);
 
   let rule1Valid = false;
   let rule1Detail = '';
 
-  if (hasExactBold && !foundOtherWrong6Digit) {
+  if (hasExactBold && !foundOtherWrongCode) {
     rule1Valid = true;
     rule1Detail = `Código verificado: Transcripción 100% exacta con asteriscos (*${expectedCode}*).`;
   } else if (hasExactCodeWithoutBold) {
     rule1Detail = `El código está presente (${expectedCode}), pero DEBE estar entre asteriscos (*${expectedCode}*) para negrita en WhatsApp.`;
-  } else if (foundOtherWrong6Digit) {
+  } else if (foundOtherWrongCode) {
     rule1Detail = `¡ALERTA CRÍTICA! Se detectó un código numérico alterado que no coincide con el código de entrada.`;
   } else {
     rule1Detail = `El código exacto (${expectedCode}) no se encuentra en el mensaje.`;

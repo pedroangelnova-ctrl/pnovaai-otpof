@@ -164,11 +164,11 @@ function calculateRiskLevel(antiBan: WhatsAppSessionState['antiBan']): 'low' | '
 function validateSecurityRules(text: string, code: string): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
   
-  // Rule 1: Must contain the exact 6-digit code in bold (*123456*)
+  // Rule 1: Must contain the exact code in bold (*123456* or *4997*)
   const expectedBold = `*${code}*`;
   if (!text.includes(expectedBold)) {
     if (!text.includes(code)) {
-      errors.push(`El mensaje no contiene el código exacto de 6 dígitos: ${code}`);
+      errors.push(`El mensaje no contiene el código exacto: ${code}`);
     } else {
       errors.push(`El código debe estar resaltado en negrita con asteriscos (*${code}*)`);
     }
@@ -183,11 +183,24 @@ function validateSecurityRules(text: string, code: string): { valid: boolean; er
     }
   }
 
-  // Rule 4: Security warning
-  const warningIndicators = ['no compartas', 'no lo compartas', 'seguridad', 'nadie', 'privad', 'confidencial', 'no des', 'jamás compartas'];
+  // Rule 4: Security warning (Spanish and English supported)
+  const warningIndicators = [
+    'no compartas',
+    'no lo compartas',
+    'seguridad',
+    'nadie',
+    'privad',
+    'confidencial',
+    'no des',
+    'jamás compartas',
+    'do not share',
+    'never share',
+    'security',
+    'verification code'
+  ];
   const hasWarning = warningIndicators.some(w => lowerText.includes(w));
   if (!hasWarning) {
-    errors.push('Debe incluir una advertencia de seguridad sutil (ej. "No compartas este código con nadie")');
+    errors.push('Debe incluir una advertencia de seguridad sutil (ej. "No compartas este código con nadie" o "For your security, do not share this code")');
   }
 
   return {
@@ -459,8 +472,8 @@ app.post('/api/whatsapp/update-antiban', (req, res) => {
 app.post('/api/whatsapp/send-otp', async (req, res) => {
   const { phone, code, message, webName } = req.body;
 
-  if (!code || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
-    return res.status(400).json({ error: 'El código debe tener exactamente 6 dígitos numéricos.' });
+  if (!code || typeof code !== 'string' || !/^\d{4,8}$/.test(code)) {
+    return res.status(400).json({ error: 'El código debe tener entre 4 y 8 dígitos numéricos.' });
   }
 
   const bState = getBaileysState();
@@ -489,6 +502,8 @@ app.post('/api/whatsapp/send-otp', async (req, res) => {
         maxDelaySeconds: session.antiBan.maxDelaySeconds,
         simulateTyping: session.antiBan.simulateTyping,
         typingDurationSeconds: session.antiBan.typingDurationSeconds,
+        otpCode: code,
+        enableButtons: true,
       });
 
       session.antiBan.dailySentCount += 1;
@@ -592,9 +607,9 @@ app.post('/api/webhook/supabase-otp', async (req, res) => {
       targetName = String(req.body.name || req.body.userName || '').trim();
     }
 
-    // Validate 6 digits strictly (Rule 1)
-    if (!/^\d{6}$/.test(otpCode)) {
-      return res.status(400).json({ error: 'El código OTP recibido debe constar exactamente de 6 dígitos numéricos.' });
+    // Validate digits (Rule 1: 4 to 8 digits)
+    if (!/^\d{4,8}$/.test(otpCode)) {
+      return res.status(400).json({ error: 'El código OTP recibido debe constar de 4 a 8 dígitos numéricos.' });
     }
 
     if (!targetPhone) {
@@ -603,10 +618,8 @@ app.post('/api/webhook/supabase-otp', async (req, res) => {
 
     // Redact message according to PNova AI🚀 5 critical security rules
     // (CRITICAL: ZERO mention of Supabase or database to the user!)
-    const cleanWeb = 'PNova AI🚀';
-    const message = targetName
-      ? `🔑 Hola ${targetName}, tu código de acceso para ${cleanWeb} es *${otpCode}*. Por tu seguridad, no compartas este código con nadie.`
-      : `🔑 Tu código de verificación para ${cleanWeb} es *${otpCode}*. Por tu seguridad, nunca compartas este código con nadie.`;
+    // Native interactive style matching official WhatsApp OTP
+    const message = `*${otpCode}* es tu código de verificación. Por tu seguridad, no compartas este código.`;
 
     // CRITICAL: Supabase Auth Hook enforces a strict 5.000000 second timeout limit.
     // We respond with HTTP 200 INSTANTLY (< 20ms) so Supabase never times out with [hook_timeout · 422].
@@ -626,11 +639,13 @@ app.post('/api/webhook/supabase-otp', async (req, res) => {
       const bState = getBaileysState();
       if (bState.status === 'connected') {
         try {
-          // For high-priority 2FA OTPs, deliver in 0.5s - 1.5s so the user receives the code instantly on their phone
+          // Deliver with native interactive Copy button!
           const dispatchResult = await sendBaileysMessage(targetPhone, message, {
             minDelaySeconds: 0.5,
             maxDelaySeconds: 1.5,
             simulateTyping: false,
+            otpCode,
+            enableButtons: true,
           });
           deliveryMessageId = dispatchResult.messageId;
           effectiveJitterMs = dispatchResult.jitterMs;

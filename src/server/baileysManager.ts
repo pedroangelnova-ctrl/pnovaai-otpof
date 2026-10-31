@@ -322,6 +322,10 @@ export async function sendBaileysMessage(
     maxDelaySeconds?: number;
     simulateTyping?: boolean;
     typingDurationSeconds?: number;
+    otpCode?: string;
+    buttonCopyText?: string;
+    buttonRejectText?: string;
+    enableButtons?: boolean;
   }
 ): Promise<{ messageId: string; jitterMs: number; typingMs: number }> {
   if (!sock || currentState.status !== 'connected') {
@@ -356,10 +360,63 @@ export async function sendBaileysMessage(
     }
   }
 
-  // 3. Dispatch real message as clean text
+  // 3. Dispatch: Try native interactive button message if code is present
+  const code = options?.otpCode || (text.match(/\*(\d{4,8})\*/)?.[1] || text.match(/\b(\d{4,8})\b/)?.[1]);
+  const shouldTryButtons = options?.enableButtons !== false && Boolean(code);
+
+  if (shouldTryButtons && code) {
+    try {
+      const isEnglish = text.toLowerCase().includes('is your verification code') || text.toLowerCase().includes('do not share');
+      const copyLabel = options?.buttonCopyText || (isEnglish ? 'Copy code' : 'Copiar código');
+      const rejectLabel = options?.buttonRejectText || (isEnglish ? "I didn't request a code" : 'No he solicitado un código');
+
+      // Native flow interactive message (supported natively in modern WhatsApp client)
+      const interactivePayload: any = {
+        viewOnceMessage: {
+          message: {
+            messageContextInfo: {
+              deviceListMetadata: {},
+              deviceListMetadataVersion: 2,
+            },
+            interactiveMessage: {
+              body: { text },
+              nativeFlowMessage: {
+                buttons: [
+                  {
+                    name: 'cta_copy',
+                    buttonParamsJson: JSON.stringify({
+                      display_text: copyLabel,
+                      id: 'copy_code_btn',
+                      copy_code: code,
+                    }),
+                  },
+                  {
+                    name: 'quick_reply',
+                    buttonParamsJson: JSON.stringify({
+                      display_text: rejectLabel,
+                      id: 'not_requested_btn',
+                    }),
+                  },
+                ],
+              },
+            },
+          },
+        },
+      };
+
+      const result = await sock.sendMessage(jid, interactivePayload);
+      const messageId = result?.key?.id || `baileys_${Date.now()}`;
+      console.log(`🚀 [PNova AI🚀] Mensaje interactivo OTP con botón Copiar entregado a ${phone} con ID ${messageId}`);
+      return { messageId, jitterMs, typingMs };
+    } catch (btnErr: any) {
+      console.warn('⚠️ Intento de botón nativo no compatible por el cliente destino, enviando texto directo:', btnErr?.message || btnErr);
+    }
+  }
+
+  // Fallback / standard clean text dispatch
   const result = await sock.sendMessage(jid, { text });
   const messageId = result?.key?.id || `baileys_${Date.now()}`;
-  console.log(`🚀 [PNova AI🚀] Mensaje entregado a ${phone} con ID ${messageId}`);
+  console.log(`🚀 [PNova AI🚀] Mensaje de texto entregado a ${phone} con ID ${messageId}`);
 
   return { messageId, jitterMs, typingMs };
 }

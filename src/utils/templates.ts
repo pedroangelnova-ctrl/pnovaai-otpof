@@ -2,9 +2,27 @@ import { MessageTemplate } from '../types';
 
 export const MESSAGE_TEMPLATES: MessageTemplate[] = [
   {
+    id: 'whatsapp-native-button-es',
+    title: '⚡ Oficial WhatsApp con Botón Copiar (Español)',
+    description: 'Estilo idéntico a la captura: código en negrita, aviso de seguridad y botones "Copiar código" y "No he solicitado un código".',
+    category: 'direct',
+    build: (_webName, code) => {
+      return `*${code}* es tu código de verificación. Por tu seguridad, no compartas este código.`;
+    }
+  },
+  {
+    id: 'whatsapp-native-button-en',
+    title: '⚡ Official WhatsApp OTP (English - Captura)',
+    description: 'Exactamente como en la captura adjunta: *${code}* is your verification code. For your security, do not share this code.',
+    category: 'direct',
+    build: (_webName, code) => {
+      return `*${code}* is your verification code. For your security, do not share this code.`;
+    }
+  },
+  {
     id: 'direct-official',
-    title: 'Notificación Directa (Recomendada)',
-    description: 'Conciso, directo al grano y con emoji tecnológico de llave 🔑.',
+    title: 'Notificación Directa con Marca 🔑',
+    description: 'Conciso, directo al grano con nombre de tu web y emoji tecnológico.',
     category: 'direct',
     build: (webName, code, userName) => {
       const cleanWeb = webName.trim() || 'tu plataforma';

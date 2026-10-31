@@ -59,9 +59,9 @@ export default function App() {
   const [selectedCountry, setSelectedCountry] = useState<Country>(COUNTRIES[0]); // España +34
   const [phoneRaw, setPhoneRaw] = useState<string>('612 345 678');
   const [userName, setUserName] = useState<string>('Carlos');
-  const [code, setCode] = useState<string>('582914');
+  const [code, setCode] = useState<string>('4997');
   const [expiryMinutes, setExpiryMinutes] = useState<number>(10);
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('direct-official');
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('whatsapp-native-button-es');
   const [isCustomMessage, setIsCustomMessage] = useState<boolean>(false);
   const [customMessageText, setCustomMessageText] = useState<string>('');
   const [isGeneratingAI, setIsGeneratingAI] = useState<boolean>(false);
